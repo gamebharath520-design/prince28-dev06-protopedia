@@ -1,0 +1,10 @@
+{"q": "What does the TLS 1.3 handshake look like according to RFC 8446?", "expect": [{"doc": "rfc8446", "page": 1}]}
+{"q": "Which RFC defines HTTP semantics today?", "expect": [{"doc": "rfc9110", "page": 1}]}
+{"q": "What does RFC 2119 say MUST and SHOULD mean?", "expect": [{"doc": "rfc2119", "page": 1}]}
+{"q": "A device sends an HTTP/1.1 request with both Content-Length and Transfer-Encoding headers. What do the current RFCs say the server must do, and why is it a security risk?", "expect": [{"doc": "rfc9112", "page": 1}]}
+{"q": "Compare connection setup in TCP (RFC 9293) and QUIC (RFC 9000).", "expect": [{"doc": "rfc9293", "page": 1}, {"doc": "rfc9000", "page": 1}]}
+{"q": "Why is our office internet slow today?", "expect": []}
+{"q": "Which RFC defines TLS 1.3?", "expect": [{"doc": "rfc8446", "page": 1}]}
+{"q": "What is the purpose of ICMP, and which RFC defines it?", "expect": [{"doc": "rfc0792", "page": 1}]}
+{"q": "Which RFC defines the Border Gateway Protocol (BGP)?", "expect": [{"doc": "rfc4271", "page": 1}]}
+{"q": "What is the purpose of DNS, and which RFCs define its basic operation?", "expect": [{"doc": "rfc1034", "page": 1}, {"doc": "rfc1035", "page": 1}]}
