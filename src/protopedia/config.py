@@ -23,7 +23,6 @@ class Settings(BaseSettings):
     db_max_overflow: int = 5
     # The commit this image was built from. CI sets it (Dockerfile ARG GIT_SHA); locally "dev".
     git_sha: str = "dev"
-
     # LLM gateway (Day 8). Keys default to empty so tests and CI never need them.
     gemini_api_key: str = ""
     groq_api_key: str = ""
@@ -45,6 +44,11 @@ class Settings(BaseSettings):
     ingest_rpm: float = 12.0  # model calls per minute, shared by those documents
     ingest_job_timeout: int = 60  # seconds; a longer job is stopped and tried again
     ingest_max_tries: int = 3
+
+    # Chunking (Day 11). Sizes are in tokens: about 4 characters each.
+    chunk_strategy: Literal["fixed", "structure"] = "structure"
+    chunk_tokens: int = 400  # the most a chunk may hold
+    chunk_overlap: int = 60  # tokens repeated between two neighbours (fixed strategy only)
 
     @field_validator("database_url")
     @classmethod

@@ -381,3 +381,75 @@ The first extraction run using V1 encountered invalid JSON and a section list co
 ### One thing that went wrong today, and how I fixed it
 
 Redis connection timeouts and a Docker Compose configuration error prevented the worker from starting correctly. I checked the Redis connection, fixed the configuration, and restarted the API and worker services. After that, I continued testing the ingestion process.
+
+## D11 · Chunking: two strategies
+
+<!-- chunks:start -->
+| | fixed | structure |
+|---|---|---|
+| Documents | 105 | 105 |
+| Chunks | 6,586 | 7,321 |
+| Parents (bigger context) | 0 | 2,046 |
+| Tokens in all chunks | 2,602,642 | 2,220,917 |
+| Smallest | 62 | 40 |
+| 10% are below | 396 | 107 |
+| Median | 399 | 347 |
+| 90% are below | 399 | 402 |
+| Largest | 400 | 842 |
+| Tiny (under 20 tokens) | 0 | 0 |
+| Over the limit | 0 | 769 |
+| Exact duplicates | 0 | 9 |
+| Document with most chunks | SIP: Session Initiation Protocol (6%) | SIP: Session Initiation Protocol (5%) |
+| of kind `code` | 0 | 630 |
+| of kind `list` | 0 | 1,115 |
+| of kind `table` | 0 | 13 |
+| of kind `text` | 6,586 | 5,563 |
+
+Chunk limit: 400 tokens. Histogram (tokens: chunks):
+
+```
+fixed
+       0-49                                0
+      50-99                                12
+    100-199                                40
+    200-299                                20
+    300-399 ############################## 6510
+    400-599                                4
+    600-999                                0
+      1000+                                0
+structure
+       0-49 #                              108
+      50-99 #####                          550
+    100-199 ##########                     1212
+    200-299 #########                      1091
+    300-399 ############################## 3528
+    400-599 #####                          628
+    600-999 ##                             204
+      1000+                                0
+```
+<!-- chunks:end -->
+
+### D11 · My decision
+
+Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+|---|---|---|---|---|---|
+| 1 | structure | Requirements for Internet Hosts - Application and Support, page 1 | 177 | Partially | No heading (`(no heading)`), header/preamble + `Table of Contents` stub without body sections |
+| 2 | structure | TOS metrics = 0, page 228 | 46 | No | Starts mid-sentence (`this reason, Step 8...`), missing context for `this reason`, no section context |
+| 3 | structure | IETF dccp WG, Eddie Kohler <kohler@cs.ucla.edu>, [RFC4340], page 27 | 416 | No | Over 400-token limit (416 tokens), starts mid-list, no heading, cut off mid-sentence (`service code `) |
+| 4 | structure | The Syslog Protocol, page 19 | 555 | No | Over 400-token limit (555 tokens), no heading, cut off mid-word (`and the PRO`) |
+| 5 | structure | Handling of Overlapping IPv6 Fragments, page 3 | 413 | No | Over 400-token limit (413 tokens), no heading, ASCII packet diagram cut mid-header |
+| 6 | fixed | Classless Inter-Domain Routing (CIDR): an Address Assignment and Aggregation Strategy, page 9 | 399 | No | Starts mid-sentence (`routing table may well...`), no heading, cut off mid-word (`Each such o`) |
+| 7 | fixed | Classless Inter-Domain Routing (CIDR): an Address Assignment and Aggregation Strategy, page 11 | 397 | No | Starts mid-sentence (`for dealing with such cases.`), no heading, cut off mid-word (`takes its address space fr`) |
+| 8 | fixed | Multipurpose Internet Mail Extensions (MIME) Part One: Format of Internet Message Bodies, page 5 | 399 | No | Starts mid-sentence (`for MIME since no...`), no heading, cut off mid-word (`However, param`) |
+| 9 | fixed | Hypertext Transfer Protocol -- HTTP/1.1, page 26 | 399 | No | Starts mid-sentence (`and the recipient`), no heading, cut off mid-word (`The type, subtype, an`) |
+| 10 | fixed | Handling of Overlapping IPv6 Fragments, page 3 | 384 | No | Starts mid-diagram, no heading, ASCII fragment diagram cut off mid-box |
+
+- The chunk that holds the answer to my question 1 ("What does the TLS 1.3 handshake look like according to RFC 8446?"): structure chunk `[chunk ID from RFC 8446 index]` (page `[RFC 8446 handshake section page]`), fixed chunk `[chunk ID from RFC 8446 index]`. Which one would I rather show the model? The `structure` chunk (with its parent chunk when needed), because it preserves block boundaries (`code`, `list`, `table`, `text`) and section structure rather than slicing mid-sentence or mid-diagram at a fixed token cap.
+- I chose the `structure` strategy because `769` chunks exceed the 400-token limit (and `2,046` parent chunks exist for broader context), while in the spot checks `4` of `5` `fixed` chunks cut off mid-word or mid-diagram and `structure` isolates `code` (`630`), `list` (`1,115`), `table` (`13`), and `text` (`5,563`) blocks.
+- Chunk size: `400` tokens, because `6,510` of `6,586` `fixed` chunks and `3,528` of `7,321` `structure` chunks fall in the `300-399` token band—giving enough protocol context per chunk without overflowing context windows.
+
+### One thing that went wrong today, and how I fixed it
+
+In `prince28-dev06-protopedia`, `structure` chunking produced `769` chunks over the `400`-token limit (up to `842` tokens, such as chunk `8994` at `555` tokens and chunk `8244` at `416` tokens) and several spot-checked chunks showed `(no heading)` or cut-off diagrams/sentences, while `uv run pytest tests/unit/test_chunk.py` also emitted `WARNING: ignoring pytest config in pyproject.toml!` because `pytest.ini` overrode `pyproject.toml` (along with a `urllib3` `PySocks` `DependencyWarning`). To fix this, sub-split oversized `structure` blocks above `400` tokens (retaining parent chunks for full context), extract/propagate headings cleanly during chunking, and consolidate or align `pytest.ini` with `pyproject.toml` so test configuration is not ignored.
