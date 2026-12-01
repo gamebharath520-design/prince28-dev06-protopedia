@@ -453,3 +453,14 @@ Spot checks (5 per strategy, seed 11). For each: could it answer a question on i
 ### One thing that went wrong today, and how I fixed it
 
 In `prince28-dev06-protopedia`, `structure` chunking produced `769` chunks over the `400`-token limit (up to `842` tokens, such as chunk `8994` at `555` tokens and chunk `8244` at `416` tokens) and several spot-checked chunks showed `(no heading)` or cut-off diagrams/sentences, while `uv run pytest tests/unit/test_chunk.py` also emitted `WARNING: ignoring pytest config in pyproject.toml!` because `pytest.ini` overrode `pyproject.toml` (along with a `urllib3` `PySocks` `DependencyWarning`). To fix this, sub-split oversized `structure` blocks above `400` tokens (retaining parent chunks for full context), extract/propagate headings cleanly during chunking, and consolidate or align `pytest.ini` with `pyproject.toml` so test configuration is not ignored.
+
+
+### D12 · Embeddings
+
+- First full run: 965 of 7,496 chunk texts embedded. Remaining: 6,531 chunk texts. Requests: In progress. Time: In progress.
+-I chose the embedding model and dimensions: Under evaluation. I will finalize the choice after comparing hit@5 scores against the alternative model.
+- A question both models got wrong: Pending evaluation.
+- Best score of my unanswerable question 6: Pending evaluation.
+
+### One thing that went wrong today, and how I fixed it
+under construction
